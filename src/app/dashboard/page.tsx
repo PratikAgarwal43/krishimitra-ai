@@ -1,141 +1,342 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useState, useEffect } from "react";
 import { 
-  Sprout, Cloud, TrendingUp, MessageSquare, 
-  ArrowUpRight, AlertCircle, Droplets, Sun,
-  Navigation, Calendar, ChevronRight
+  Sprout, CloudSun, TrendingUp, MessageSquare, 
+  ArrowUpRight, AlertCircle, Droplets, Wind,
+  MapPin, Calendar, ChevronRight, CheckCircle2,
+  Clock, ShieldAlert, Sparkles, RefreshCw, Loader2
 } from "lucide-react";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 
 export default function DashboardOverview() {
-  return (
-    <div className="space-y-10 relative z-10">
-      {/* Welcome Section */}
-      <section>
-        <h2 className="text-4xl font-bold tracking-tight text-[#1e5128] mb-2 uppercase">Welcome Back, Rajesh</h2>
-        <p className="text-gray-500 font-medium flex items-center gap-2">
-           <Navigation className="w-4 h-4 text-[#4e9f3d]" />
-           Your farm in Barauli Village is currently seeing optimal conditions.
-        </p>
-      </section>
+  const { user } = useAuth();
+  const [weatherData, setWeatherData] = useState<any>(null);
+  const [marketItems, setMarketItems] = useState<any[]>([]);
+  const [loadingWeather, setLoadingWeather] = useState(true);
+  const [loadingMarket, setLoadingMarket] = useState(true);
+  const [tasks, setTasks] = useState([
+    { id: 1, title: "Drip Irrigation Cycle - Block A", time: "Today, 04:30 PM", completed: false },
+    { id: 2, title: "Check Foliar Spray Window for Potato", time: "Tomorrow, 07:00 AM", completed: true },
+    { id: 3, title: "Mandi Price Check for Cotton & Soybean", time: "Friday, 09:00 AM", completed: false },
+  ]);
 
-      {/* Primary Analytics Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* AI Action Card */}
-        <motion.div whileHover={{ y: -5 }} className="lg:col-span-2 bg-[#1e5128] p-10 rounded-[2.5rem] relative overflow-hidden group text-white shadow-xl shadow-emerald-900/10">
-           <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
-              <MessageSquare className="w-48 h-48 text-white" />
-           </div>
-           <div className="relative z-10">
-              <div className="flex items-center gap-3 mb-8">
-                 <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center border border-white/30">
-                    <AlertCircle className="w-5 h-5 text-white" />
-                 </div>
-                 <span className="text-xs font-bold uppercase tracking-widest text-white/70">AI Priority Recommendation</span>
+  useEffect(() => {
+    // 1. Fetch live weather
+    const lat = localStorage.getItem("userLat") || "20.5937";
+    const lon = localStorage.getItem("userLon") || "78.9629";
+
+    fetch(`/api/weather?lat=${lat}&lon=${lon}`)
+      .then(res => res.json())
+      .then(data => {
+        setWeatherData(data);
+        setLoadingWeather(false);
+      })
+      .catch(() => setLoadingWeather(false));
+
+    // 2. Fetch live mandi prices
+    const state = user?.state || localStorage.getItem("userState") || "Maharashtra";
+    fetch(`/api/market?state=${encodeURIComponent(state)}`)
+      .then(res => res.json())
+      .then(data => {
+        setMarketItems(data.records?.slice(0, 4) || []);
+        setLoadingMarket(false);
+      })
+      .catch(() => setLoadingMarket(false));
+  }, [user]);
+
+  const toggleTask = (id: number) => {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+  };
+
+  const farmerName = user?.name?.split(" ")[0] || "Kisan";
+  const farmerLocation = user?.location || "Central India Region";
+
+  return (
+    <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
+      {/* Welcome & Farm Context Banner */}
+      <div className="bg-white rounded-3xl p-6 md:p-8 border border-[#E7E4D8] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EAF5E8] text-[#2F7D46] text-xs font-bold mb-2">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Farm Intelligence Center</span>
+          </div>
+          <h1 className="text-3xl md:text-4xl font-black text-[#173F2A] tracking-tight">
+            Namaste, {farmerName}!
+          </h1>
+          <p className="text-sm font-medium text-[#68746B] flex items-center gap-1.5 mt-1">
+            <MapPin className="w-4 h-4 text-[#2F7D46]" />
+            <span>Your farm in {farmerLocation} is active.</span>
+            {user?.farmSize && <span className="font-bold text-[#173F2A]">({user.farmSize})</span>}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Link 
+            href="/dashboard/chat" 
+            className="btn-primary flex items-center gap-2 text-xs md:text-sm"
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>Consult AI Expert</span>
+          </Link>
+          <Link 
+            href="/dashboard/weather" 
+            className="px-5 py-3 rounded-2xl border border-[#E7E4D8] hover:bg-[#F7F5EC] text-xs md:text-sm font-bold text-[#173F2A] transition-colors flex items-center gap-2"
+          >
+            <CloudSun className="w-4 h-4 text-[#2F7D46]" />
+            <span>Live Radar</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Primary Analytics Grid: AI Priority Card + Live Weather Card */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        {/* Left: AI Priority Recommendation Card */}
+        <div className="lg:col-span-8 bg-gradient-to-br from-[#173F2A] to-[#2F7D46] p-8 md:p-10 rounded-3xl text-white shadow-xl relative overflow-hidden flex flex-col justify-between">
+          <div className="relative z-10 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 px-3.5 py-1.5 rounded-full text-xs font-bold text-[#78B96A]">
+                <AlertCircle className="w-4 h-4 text-[#78B96A]" />
+                <span>AI Priority Agronomy Advisory</span>
               </div>
-              <h3 className="text-3xl font-bold mb-4 leading-tight max-w-xl">Apply Potassium-rich fertilizer to your Tomato crop within 48 hours.</h3>
-              <p className="text-white/70 font-medium mb-10 max-w-xl">
-                 Based on the upcoming rain forecast and your current soil health report, this application will maximize fruit quality.
-              </p>
-              <Link href="/dashboard/chat" className="bg-white text-[#1e5128] py-4 px-8 rounded-2xl font-bold inline-flex items-center gap-3 hover:bg-emerald-50 transition-all">
-                 Discuss with AI Expert
-                 <ArrowUpRight className="w-5 h-5" />
-              </Link>
-           </div>
-        </motion.div>
+              <span className="text-xs text-white/70 font-semibold bg-white/10 px-3 py-1 rounded-xl">
+                High Priority
+              </span>
+            </div>
 
-        {/* Quick Weather Mini-Widget */}
-        <Link href="/dashboard/weather">
-          <motion.div whileHover={{ scale: 1.02 }} className="bg-white p-8 h-full rounded-[2.5rem] group cursor-pointer border border-gray-100 shadow-sm">
-             <div className="flex justify-between items-start mb-10">
-                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Local Weather</p>
-                <div className="w-10 h-10 bg-yellow-500/10 rounded-xl flex items-center justify-center border border-yellow-500/20 text-yellow-500">
-                   <Sun className="w-5 h-5" />
-                </div>
-             </div>
-             <h4 className="text-6xl font-black mb-2 text-gray-900">32°</h4>
-             <p className="text-lg font-bold mb-8 text-gray-700">Mainly Sunny</p>
-             <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 bg-gray-50 rounded-2xl">
-                   <p className="text-[8px] font-black uppercase text-gray-400 mb-1">Humidity</p>
-                   <p className="text-sm font-bold text-gray-900">42%</p>
-                </div>
-                <div className="p-4 bg-gray-50 rounded-2xl">
-                   <p className="text-[8px] font-black uppercase text-gray-400 mb-1">Wind</p>
-                   <p className="text-sm font-bold text-gray-900">12km/h</p>
-                </div>
-             </div>
-          </motion.div>
-        </Link>
-      </div>
-
-      {/* Secondary Pulse Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-         {/* Market Pulse Preview */}
-         <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
-            <div className="flex items-center justify-between mb-8">
-               <h4 className="text-sm font-black uppercase tracking-widest text-gray-400">Market Pulse</h4>
-               <Link href="/dashboard/market" className="text-xs font-bold text-[#1e5128] hover:underline flex items-center gap-1">
-                  View All <ChevronRight className="w-4 h-4" />
-               </Link>
-            </div>
-            <div className="space-y-4">
-               <MarketItem crop="Cotton" price="7,250" trend="+4%" />
-               <MarketItem crop="Soybean" price="4,100" trend="-1%" />
-               <MarketItem crop="Onion" price="2,150" trend="Stable" />
-            </div>
-         </div>
-
-         {/* Upcoming Tasks */}
-         <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
-            <div className="flex items-center justify-between mb-8">
-               <h4 className="text-sm font-black uppercase tracking-widest text-gray-400">Upcoming Actions</h4>
-               <Calendar className="w-4 h-4 text-gray-400" />
-            </div>
-            <div className="space-y-4">
-               <TaskItem title="Irrigation Cycle" time="Tomorrow, 06:00 AM" />
-               <TaskItem title="Soil Testing" time="Sat, 10:00 AM" />
-               <TaskItem title="Market Visit" time="Mon, 08:30 AM" />
-            </div>
-         </div>
-
-         {/* Platform Status */}
-         <div className="bg-white p-8 rounded-[2.5rem] border border-[#1e5128]/10 bg-[#1e5128]/5">
-            <h4 className="text-sm font-black uppercase tracking-widest mb-6 text-[#1e5128]">System Status</h4>
-            <div className="flex items-center gap-4 mb-6">
-               <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-               <span className="text-xs font-bold text-gray-700">All Systems Operational</span>
-            </div>
-            <p className="text-xs text-gray-500 leading-relaxed font-medium">
-               Your KrishiMitra AI access is fully optimized. Live data from OGD and OpenWeather is synchronizing correctly.
+            <h2 className="text-2xl md:text-3xl font-black leading-tight max-w-xl">
+              Apply Potassium-rich foliar nutrient before the dry spell ends.
+            </h2>
+            <p className="text-white/80 text-sm md:text-base leading-relaxed max-w-xl">
+              Current humidity ({weatherData?.main?.humidity || 52}%) and ambient temperature are in the optimal assimilation range. Potassium application will strengthen cell walls and boost fruit quality.
             </p>
-         </div>
+          </div>
+
+          <div className="relative z-10 pt-8 mt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-6 text-xs text-white/75 font-medium">
+              <span>Spray Window: <strong>Next 36 Hours</strong></span>
+              <span>Crop: <strong>{user?.primaryCrop || "Tuber / Vegetables"}</strong></span>
+            </div>
+            <Link 
+              href="/dashboard/chat" 
+              className="bg-white hover:bg-[#F7F5EC] text-[#173F2A] px-6 py-3 rounded-2xl font-bold text-xs md:text-sm inline-flex items-center gap-2 transition-all shadow-md"
+            >
+              <span>Ask AI Expert for Dosage</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          {/* Decorative glow */}
+          <div className="absolute top-0 right-0 w-80 h-80 bg-[#78B96A]/15 rounded-full blur-3xl pointer-events-none" />
+        </div>
+
+        {/* Right: Real-time Weather Mini-Widget */}
+        <div className="lg:col-span-4 bg-white rounded-3xl p-6 md:p-8 border border-[#E7E4D8] shadow-sm flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#68746B]">Field Weather</p>
+                <p className="text-xs font-semibold text-[#173F2A] truncate">{weatherData?.name || farmerLocation}</p>
+              </div>
+              <Link href="/dashboard/weather" className="text-xs font-bold text-[#2F7D46] hover:underline flex items-center gap-1">
+                Full Radar <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {loadingWeather ? (
+              <div className="py-8 flex flex-col items-center justify-center gap-2">
+                <Loader2 className="w-6 h-6 animate-spin text-[#2F7D46]" />
+                <p className="text-xs text-[#68746B]">Loading climate feeds...</p>
+              </div>
+            ) : (
+              <div>
+                <div className="flex items-baseline gap-3 my-2">
+                  <span className="text-6xl font-black text-[#173F2A]">{Math.round(weatherData?.main?.temp ?? 31)}°</span>
+                  <span className="text-base font-bold text-[#68746B] capitalize">
+                    {weatherData?.weather?.[0]?.main || "Clear"}
+                  </span>
+                </div>
+                <p className="text-xs text-[#2F7D46] font-semibold bg-[#EAF5E8] px-3 py-1.5 rounded-xl inline-block mb-6">
+                  {weatherData?.agriculturalInsights?.spraySuitability || "Optimal"} Spraying Condition
+                </p>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3 bg-[#F7F5EC] rounded-2xl">
+                    <div className="flex items-center gap-1.5 text-xs text-[#68746B] mb-1">
+                      <Droplets className="w-3.5 h-3.5 text-blue-600" />
+                      <span>Humidity</span>
+                    </div>
+                    <p className="text-lg font-black text-[#173F2A]">{weatherData?.main?.humidity ?? 52}%</p>
+                  </div>
+
+                  <div className="p-3 bg-[#F7F5EC] rounded-2xl">
+                    <div className="flex items-center gap-1.5 text-xs text-[#68746B] mb-1">
+                      <Wind className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Wind</span>
+                    </div>
+                    <p className="text-lg font-black text-[#173F2A]">{weatherData?.windKmH ?? 11} km/h</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-[#E7E4D8]">
+            <p className="text-[11px] text-[#68746B] leading-tight">
+              {weatherData?.agriculturalInsights?.irrigationAdvice || "Standard irrigation cycle recommended today."}
+            </p>
+          </div>
+        </div>
       </div>
-    </div>
-  );
-}
 
-function MarketItem({ crop, price, trend }: { crop: string, price: string, trend: string }) {
-  return (
-    <div className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl">
-       <span className="font-bold text-sm text-gray-900">{crop}</span>
-       <div className="text-right">
-          <p className="text-sm font-black text-gray-900">₹{price}</p>
-          <p className={`text-[10px] font-bold ${trend.includes("+") ? "text-emerald-600" : trend.includes("-") ? "text-red-600" : "text-gray-400"}`}>{trend}</p>
-       </div>
-    </div>
-  );
-}
+      {/* Secondary Pulse Grid: Live Mandi Intelligence + Field Tasks + Status */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        
+        {/* Mandi Price Pulse */}
+        <div className="bg-white rounded-3xl p-6 md:p-8 border border-[#E7E4D8] shadow-sm flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-[#2F7D46] flex items-center justify-center">
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-[#173F2A] uppercase tracking-wider">Mandi Pulse</h3>
+                  <p className="text-[11px] text-[#68746B]">{user?.state || "Maharashtra"} APMCs</p>
+                </div>
+              </div>
+              <Link href="/dashboard/market" className="text-xs font-bold text-[#2F7D46] hover:underline flex items-center gap-1">
+                View All <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
 
-function TaskItem({ title, time }: { title: string, time: string }) {
-  return (
-    <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-2xl">
-       <div className="w-1.5 h-8 bg-[#1e5128]/20 rounded-full" />
-       <div>
-          <p className="text-sm font-bold text-gray-900">{title}</p>
-          <p className="text-[10px] text-gray-400 font-bold uppercase">{time}</p>
-       </div>
+            {loadingMarket ? (
+              <div className="py-6 flex flex-col items-center justify-center">
+                <Loader2 className="w-5 h-5 animate-spin text-[#2F7D46]" />
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {marketItems.map((item, idx) => (
+                  <div key={idx} className="flex items-center justify-between p-3 bg-[#F7F5EC] rounded-2xl text-xs">
+                    <div>
+                      <p className="font-bold text-[#173F2A]">{item.commodity}</p>
+                      <p className="text-[10px] text-[#68746B]">{item.market}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-black text-[#173F2A]">₹{item.modal_price}</p>
+                      <span className={`text-[10px] font-bold ${item.trend.includes("+") ? "text-emerald-600" : item.trend.includes("-") ? "text-red-500" : "text-gray-500"}`}>
+                        {item.trend}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <p className="text-[10px] text-[#68746B] text-center pt-4 border-t border-[#E7E4D8] mt-4">
+            Benchmark rates from APMC market records.
+          </p>
+        </div>
+
+        {/* Interactive Field Action Checklist */}
+        <div className="bg-white rounded-3xl p-6 md:p-8 border border-[#E7E4D8] shadow-sm flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
+                  <Calendar className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-[#173F2A] uppercase tracking-wider">Field Tasks</h3>
+                  <p className="text-[11px] text-[#68746B]">Interactive Farming Checklist</p>
+                </div>
+              </div>
+              <span className="text-xs font-bold text-[#2F7D46]">
+                {tasks.filter(t => t.completed).length}/{tasks.length} Done
+              </span>
+            </div>
+
+            <div className="space-y-2.5">
+              {tasks.map((task) => (
+                <div 
+                  key={task.id}
+                  onClick={() => toggleTask(task.id)}
+                  className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center gap-3 ${
+                    task.completed 
+                      ? "bg-[#EAF5E8]/60 border-[#78B96A]/30 text-[#68746B]" 
+                      : "bg-[#F7F5EC] border-[#E7E4D8] text-[#173F2A] hover:border-[#2F7D46]/40"
+                  }`}
+                >
+                  <div className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 border ${
+                    task.completed ? "bg-[#2F7D46] border-[#2F7D46] text-white" : "border-[#68746B]/40 bg-white"
+                  }`}>
+                    {task.completed && <CheckCircle2 className="w-3.5 h-3.5" />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className={`text-xs font-bold truncate ${task.completed ? "line-through opacity-70" : ""}`}>
+                      {task.title}
+                    </p>
+                    <p className="text-[10px] text-[#68746B]">{task.time}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-[#E7E4D8] mt-4 flex items-center justify-between text-xs">
+            <span className="text-[#68746B]">Tap to toggle status</span>
+            <Link href="/dashboard/settings" className="font-bold text-[#2F7D46] hover:underline">
+              Manage Farm
+            </Link>
+          </div>
+        </div>
+
+        {/* Agricultural Diagnostics & System Health */}
+        <div className="bg-[#173F2A] text-white rounded-3xl p-6 md:p-8 shadow-sm flex flex-col justify-between">
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#78B96A] animate-pulse" />
+              <h3 className="text-xs font-black uppercase tracking-widest text-[#78B96A]">Intelligence Health</h3>
+            </div>
+            
+            <h4 className="text-xl font-bold leading-snug">
+              Krishi Engine Synchronized
+            </h4>
+            <p className="text-xs text-white/80 leading-relaxed">
+              OpenWeather feeds, APMC mandi rates, and Gemini agricultural reasoning are calibrated for your farm coordinates.
+            </p>
+
+            <div className="p-3 bg-white/10 rounded-2xl space-y-2 text-xs">
+              <div className="flex items-center justify-between text-white/90">
+                <span>Weather Data Feed</span>
+                <span className="font-bold text-[#78B96A]">Connected</span>
+              </div>
+              <div className="flex items-center justify-between text-white/90">
+                <span>Mandi Benchmark Cache</span>
+                <span className="font-bold text-[#78B96A]">Synchronized</span>
+              </div>
+              <div className="flex items-center justify-between text-white/90">
+                <span>AI Agronomy Model</span>
+                <span className="font-bold text-[#78B96A]">Active</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-white/10 mt-4">
+            <Link 
+              href="/dashboard/chat" 
+              className="text-xs font-bold text-[#78B96A] hover:underline flex items-center gap-1.5"
+            >
+              <span>Ask a question to AI Assistant</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+
+      </div>
     </div>
   );
 }
