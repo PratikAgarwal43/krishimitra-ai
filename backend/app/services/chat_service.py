@@ -34,11 +34,18 @@ def _dynamic_agronomic_fallback(message: str, lang: str, context: dict) -> str:
     )
 
 
+GROQ_MODELS = [
+    "meta-llama/llama-4-scout-17b-16e-instruct",
+    "openai/gpt-oss-20b",
+    "llama-3.3-70b-versatile",
+]
+
+
 async def _call_groq(
     system_instruction: str,
     message: str,
     history: Optional[list[dict]],
-) -> Optional[str]:
+) -> Optional[tuple[str, str]]:
     groq_key = os.getenv("GROQ_API_KEY", "").strip()
     if not groq_key:
         return None
@@ -54,22 +61,32 @@ async def _call_groq(
     messages.append({"role": "user", "content": message})
 
     async with httpx.AsyncClient(timeout=15.0) as client:
-        resp = await client.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {groq_key}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": "llama-3.3-70b-versatile",
-                "messages": messages,
-                "temperature": 0.5,
-                "max_tokens": 700,
-            },
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        return (data["choices"][0]["message"]["content"] or "").strip()
+        for model_name in GROQ_MODELS:
+            try:
+                resp = await client.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {groq_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": model_name,
+                        "messages": messages,
+                        "temperature": 0.5,
+                        "max_tokens": 700,
+                    },
+                )
+                if resp.status_code != 200:
+                    print(f"[WARN] Groq model {model_name} failed ({resp.status_code}): {resp.text[:300]}")
+                    continue
+                data = resp.json()
+                content = (data["choices"][0]["message"]["content"] or "").strip()
+                if content:
+                    return content, model_name
+            except Exception as exc:
+                print(f"[WARN] Groq model {model_name} exception: {exc}")
+                continue
+    return None
 
 
 async def generate_grounded_chat(
@@ -123,11 +140,12 @@ Guidelines:
         pass
 
     try:
-        groq_reply = await _call_groq(system_instruction, message, history)
-        if groq_reply:
-            return {"reply": groq_reply, "source": "groq", "model": "llama-3.3-70b-versatile"}
-    except Exception:
-        pass
+        groq_res = await _call_groq(system_instruction, message, history)
+        if groq_res:
+            groq_reply, groq_model = groq_res
+            return {"reply": groq_reply, "source": "groq", "model": groq_model}
+    except Exception as exc:
+        print(f"[WARN] Groq fallback failed: {exc}")
 
     return {
         "reply": _dynamic_agronomic_fallback(message, lang, context),
