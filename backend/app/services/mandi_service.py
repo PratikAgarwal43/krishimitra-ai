@@ -36,6 +36,9 @@ BENCHMARK_MANDI_DATA: list[dict] = [
     {"state": "Madhya Pradesh", "district": "Ujjain", "market": "Ujjain Mandi", "commodity": "Chickpea (Chana)", "variety": "Desi", "min_price": 5750, "modal_price": 6180, "max_price": 6460, "trend_pct": 1.5},
     {"state": "Madhya Pradesh", "district": "Mandsaur", "market": "Mandsaur Mandi", "commodity": "Garlic", "variety": "Ooty Special", "min_price": 9200, "modal_price": 13400, "max_price": 16600, "trend_pct": 4.6},
     # Gujarat
+    {"state": "Gujarat", "district": "Ahmedabad", "market": "Ahmedabad APMC", "commodity": "Cotton", "variety": "Shankar 6", "min_price": 7100, "modal_price": 7490, "max_price": 7820, "trend_pct": 3.4},
+    {"state": "Gujarat", "district": "Ahmedabad", "market": "Ahmedabad APMC", "commodity": "Tomato", "variety": "Hybrid", "min_price": 1400, "modal_price": 1820, "max_price": 2200, "trend_pct": 1.9},
+    {"state": "Gujarat", "district": "Ahmedabad", "market": "Ahmedabad APMC", "commodity": "Onion", "variety": "Red", "min_price": 1750, "modal_price": 2150, "max_price": 2480, "trend_pct": -0.5},
     {"state": "Gujarat", "district": "Rajkot", "market": "Rajkot APMC", "commodity": "Cotton", "variety": "Shankar 6", "min_price": 7150, "modal_price": 7560, "max_price": 7890, "trend_pct": 3.9},
     {"state": "Gujarat", "district": "Junagadh", "market": "Junagadh Mandi", "commodity": "Groundnut", "variety": "Bold", "min_price": 6250, "modal_price": 6810, "max_price": 7140, "trend_pct": 2.2},
     {"state": "Gujarat", "district": "Mehsana", "market": "Unjha Mandi", "commodity": "Cumin (Jeera)", "variety": "Machine Cleaned", "min_price": 24200, "modal_price": 28100, "max_price": 31200, "trend_pct": 4.5},
@@ -46,9 +49,17 @@ BENCHMARK_MANDI_DATA: list[dict] = [
     # Rajasthan
     {"state": "Rajasthan", "district": "Jaipur", "market": "Jaipur Muhana Mandi", "commodity": "Mustard", "variety": "Bold", "min_price": 5350, "modal_price": 5690, "max_price": 5940, "trend_pct": 2.7},
     {"state": "Rajasthan", "district": "Jaipur", "market": "Jaipur Muhana Mandi", "commodity": "Wheat", "variety": "Lokwan", "min_price": 2460, "modal_price": 2620, "max_price": 2740, "trend_pct": 1.1},
+    {"state": "Rajasthan", "district": "Jaipur", "market": "Jaipur Muhana Mandi", "commodity": "Tomato", "variety": "Desi", "min_price": 1350, "modal_price": 1760, "max_price": 2100, "trend_pct": 1.8},
+    {"state": "Rajasthan", "district": "Jaipur", "market": "Jaipur Muhana Mandi", "commodity": "Maize", "variety": "Yellow", "min_price": 2120, "modal_price": 2310, "max_price": 2460, "trend_pct": 0.7},
     {"state": "Rajasthan", "district": "Jaipur", "market": "Chomu APMC", "commodity": "Onion", "variety": "Red", "min_price": 1750, "modal_price": 2120, "max_price": 2450, "trend_pct": -0.6},
     {"state": "Rajasthan", "district": "Kota", "market": "Kota Bhama Shah Mandi", "commodity": "Soybean", "variety": "Yellow", "min_price": 4300, "modal_price": 4610, "max_price": 4830, "trend_pct": 1.3},
+    {"state": "Rajasthan", "district": "Kota", "market": "Kota Bhama Shah Mandi", "commodity": "Mustard", "variety": "Black", "min_price": 5290, "modal_price": 5610, "max_price": 5860, "trend_pct": 2.2},
+    {"state": "Rajasthan", "district": "Bikaner", "market": "Bikaner Anaj Mandi", "commodity": "Mustard", "variety": "Bold", "min_price": 5310, "modal_price": 5640, "max_price": 5890, "trend_pct": 2.5},
+    {"state": "Rajasthan", "district": "Bikaner", "market": "Bikaner Anaj Mandi", "commodity": "Wheat", "variety": "Dara", "min_price": 2440, "modal_price": 2590, "max_price": 2710, "trend_pct": 0.9},
+    {"state": "Rajasthan", "district": "Sri Ganganagar", "market": "Sri Ganganagar Mandi", "commodity": "Cotton", "variety": "Narma", "min_price": 6980, "modal_price": 7390, "max_price": 7690, "trend_pct": 3.5},
+    {"state": "Rajasthan", "district": "Sri Ganganagar", "market": "Sri Ganganagar Mandi", "commodity": "Mustard", "variety": "Yellow", "min_price": 5400, "modal_price": 5720, "max_price": 5980, "trend_pct": 2.9},
     {"state": "Rajasthan", "district": "Jodhpur", "market": "Jodhpur Basni Mandi", "commodity": "Cumin (Jeera)", "variety": "FAQ", "min_price": 23500, "modal_price": 27200, "max_price": 29800, "trend_pct": 3.2},
+    {"state": "Rajasthan", "district": "Jodhpur", "market": "Jodhpur Basni Mandi", "commodity": "Onion", "variety": "Red", "min_price": 1780, "modal_price": 2160, "max_price": 2490, "trend_pct": 0.4},
     # Haryana
     {"state": "Haryana", "district": "Karnal", "market": "Karnal Grain Market", "commodity": "Paddy (Basmati)", "variety": "Pusa 1121", "min_price": 3580, "modal_price": 3950, "max_price": 4220, "trend_pct": 2.1},
     {"state": "Haryana", "district": "Hisar", "market": "Hisar APMC", "commodity": "Wheat", "variety": "WH 1105", "min_price": 2490, "modal_price": 2630, "max_price": 2720, "trend_pct": 0.9},

@@ -1,7 +1,10 @@
+import base64
 import io
 import json
+import os
 import re
 from typing import Optional
+import httpx
 from PIL import Image, ImageFilter, ImageStat
 from google.genai import types
 
@@ -185,6 +188,46 @@ def _leaf_color_fallback(image_bytes: bytes, crop_name: Optional[str]) -> dict:
     }
 
 
+def _call_groq_vision(image_bytes: bytes, mime_type: str, prompt: str) -> Optional[dict]:
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not groq_key:
+        return None
+    b64 = base64.b64encode(image_bytes).decode("utf-8")
+    data_url = f"data:{mime_type or 'image/jpeg'};base64,{b64}"
+    try:
+        with httpx.Client(timeout=20.0) as client:
+            resp = client.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {groq_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": "qwen/qwen3.8-27b",
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": [
+                                {"type": "text", "text": prompt},
+                                {"type": "image_url", "image_url": {"url": data_url}},
+                            ],
+                        }
+                    ],
+                    "temperature": 0.2,
+                    "max_tokens": 900,
+                },
+            )
+            if resp.status_code != 200:
+                print(f"[WARN] Groq Vision failed ({resp.status_code}): {resp.text[:300]}")
+                return None
+            data = resp.json()
+            raw_text = (data["choices"][0]["message"]["content"] or "").strip()
+            return _extract_json(raw_text)
+    except Exception as exc:
+        print(f"[WARN] Groq Vision exception: {exc}")
+        return None
+
+
 def predict_disease(
     image_bytes: bytes,
     mime_type: str = "image/jpeg",
@@ -239,6 +282,14 @@ Return ONLY valid JSON with these exact keys (no markdown fences or extra commen
             return parsed
     except Exception:
         pass
+
+    groq_parsed = _call_groq_vision(image_bytes, mime_type, prompt)
+    if groq_parsed and "diagnosis_en" in groq_parsed:
+        groq_parsed["quality"] = quality
+        groq_parsed["source"] = "groq_vision"
+        groq_parsed["model"] = "qwen/qwen3.8-27b"
+        groq_parsed["confidence"] = float(groq_parsed.get("confidence", 0.84))
+        return groq_parsed
 
     fallback = _leaf_color_fallback(image_bytes, crop_name)
     fallback["quality"] = quality
