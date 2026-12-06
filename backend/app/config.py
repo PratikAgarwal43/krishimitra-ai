@@ -7,6 +7,7 @@ load_dotenv()
 
 class Settings:
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
+    GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "").strip()
     DATABASE_URL: str = os.getenv("DATABASE_URL", "").strip()
     JWT_SECRET: str = os.getenv("JWT_SECRET", "dev-insecure-fallback-change-in-prod").strip()
     JWT_ALGORITHM: str = "HS256"

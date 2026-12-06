@@ -1,4 +1,6 @@
+import os
 from typing import Optional
+import httpx
 from google.genai import types
 
 from app.services.gemini_client import generate_with_gemini
@@ -30,6 +32,44 @@ def _dynamic_agronomic_fallback(message: str, lang: str, context: dict) -> str:
         f"- **Actionable Guidance:** For *\"{message}\"*, schedule any foliar spray only during low-wind (<12 km/h) dry hours, and align {irr} with current soil moisture and 3-day rain probability.\n\n"
         f"*(Note: Live LLM synthesis is temporarily unavailable in this region; this response was generated from your live weather, soil, and mandi context.)*"
     )
+
+
+async def _call_groq(
+    system_instruction: str,
+    message: str,
+    history: Optional[list[dict]],
+) -> Optional[str]:
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not groq_key:
+        return None
+
+    messages = [{"role": "system", "content": system_instruction}]
+    if history:
+        for h in history[-12:]:
+            text = str(h.get("content", "")).strip()
+            if not text:
+                continue
+            role = "assistant" if h.get("role") == "assistant" else "user"
+            messages.append({"role": role, "content": text})
+    messages.append({"role": "user", "content": message})
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {groq_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": "llama-3.3-70b-versatile",
+                "messages": messages,
+                "temperature": 0.5,
+                "max_tokens": 700,
+            },
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        return (data["choices"][0]["message"]["content"] or "").strip()
 
 
 async def generate_grounded_chat(
@@ -80,8 +120,17 @@ Guidelines:
         )
         return {"reply": reply, "source": "gemini", "model": model_used}
     except Exception:
-        return {
-            "reply": _dynamic_agronomic_fallback(message, lang, context),
-            "source": "agronomic_context_fallback",
-            "model": "rule-engine",
-        }
+        pass
+
+    try:
+        groq_reply = await _call_groq(system_instruction, message, history)
+        if groq_reply:
+            return {"reply": groq_reply, "source": "groq", "model": "llama-3.3-70b-versatile"}
+    except Exception:
+        pass
+
+    return {
+        "reply": _dynamic_agronomic_fallback(message, lang, context),
+        "source": "agronomic_context_fallback",
+        "model": "rule-engine",
+    }
