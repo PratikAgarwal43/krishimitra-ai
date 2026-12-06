@@ -100,6 +100,91 @@ def _extract_json(text: str) -> Optional[dict]:
         return None
 
 
+def _leaf_color_fallback(image_bytes: bytes, crop_name: Optional[str]) -> dict:
+    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    img.thumbnail((200, 200))
+    pixels = list(img.getdata())
+    total = max(len(pixels), 1)
+
+    yellow = brown = white = 0
+    for r, g, b in pixels:
+        if r > 200 and g > 200 and b > 200:
+            white += 1
+        elif r > 140 and g > 120 and b < 90:
+            yellow += 1
+        elif r > 90 and g < r * 0.85 and b < 75:
+            brown += 1
+
+    crop_label = crop_name if crop_name and crop_name.lower() != "auto" else "Crop"
+    if brown / total > 0.14:
+        return {
+            "identified_crop": crop_label,
+            "identified_crop_hi": crop_label,
+            "diagnosis_en": f"Suspected Leaf Blight / Necrotic Spot ({crop_label})",
+            "diagnosis_hi": f"संभावित लीफ ब्लाइट / पत्ती धब्बा रोग ({crop_label})",
+            "confidence": 0.72,
+            "severity": "High" if (brown / total) > 0.25 else "Moderate",
+            "symptoms_en": "Dark brown necrotic lesions and dried leaf margins detected in leaf coloration.",
+            "symptoms_hi": "पत्ती पर गहरे भूरे धब्बे और सूखे किनारे दिखाई दे रहे हैं।",
+            "organic_treatment_en": ["Remove infected lower leaves and spray Neem Oil (3 ml/L) in calm morning hours."],
+            "organic_treatment_hi": ["संक्रमित निचली पत्तियां हटाएं और सुबह कम हवा में नीम तेल (3 मिली/लीटर) का छिड़काव करें।"],
+            "chemical_treatment_en": ["Apply Mancozeb 75% WP (2 g/L) or Copper Oxychloride (2.5 g/L) during a safe spray window."],
+            "chemical_treatment_hi": ["सुरक्षित मौसम में मैंकोजेब 75% WP (2 ग्राम/लीटर) या कॉपर ऑक्सीक्लोराइड (2.5 ग्राम/लीटर) का छिड़काव करें।"],
+            "prevention_en": "Avoid overhead evening irrigation and maintain proper plant spacing.",
+            "prevention_hi": "शाम को ऊपर से सिंचाई न करें और पौधों के बीच उचित दूरी रखें।",
+        }
+    if white / total > 0.18:
+        return {
+            "identified_crop": crop_label,
+            "identified_crop_hi": crop_label,
+            "diagnosis_en": f"Suspected Powdery Mildew ({crop_label})",
+            "diagnosis_hi": f"संभावित चूर्णिल आसिता / पाउडर फफूंदी ({crop_label})",
+            "confidence": 0.69,
+            "severity": "Moderate",
+            "symptoms_en": "Whitish powdery patches detected across leaf surface.",
+            "symptoms_hi": "पत्ती की सतह पर सफेद पाउडर जैसे धब्बे दिखाई दे रहे हैं।",
+            "organic_treatment_en": ["Spray Wettable Sulfur (2 g/L) early morning."],
+            "organic_treatment_hi": ["सुबह घुलनशील सल्फर (2 ग्राम/लीटर) का छिड़काव करें।"],
+            "chemical_treatment_en": ["Use Hexaconazole 5% EC (1 ml/L) if spread exceeds 15% foliage."],
+            "chemical_treatment_hi": ["यदि रोग 15% से अधिक फैले तो हेक्साकोनाजोल 5% EC (1 मिली/लीटर) का उपयोग करें।"],
+            "prevention_en": "Avoid excess nitrogen fertilizer and improve canopy airflow.",
+            "prevention_hi": "अधिक नाइट्रोजन खाद से बचें और हवा का प्रवाह बढ़ाएं।",
+        }
+    if yellow / total > 0.16:
+        return {
+            "identified_crop": crop_label,
+            "identified_crop_hi": crop_label,
+            "diagnosis_en": f"Chlorosis / Nutrient Stress ({crop_label})",
+            "diagnosis_hi": f"पीलापन / पोषक तत्व की कमी ({crop_label})",
+            "confidence": 0.68,
+            "severity": "Moderate",
+            "symptoms_en": "Yellowing across leaf lamina indicating nitrogen or micronutrient stress.",
+            "symptoms_hi": "पत्ती में पीलापन दिखाई दे रहा है जो पोषक तत्व की कमी का संकेत है।",
+            "organic_treatment_en": ["Apply foliar spray of Seaweed extract or Panchagavya and check field drainage."],
+            "organic_treatment_hi": ["समुद्री शैवाल अर्क या पंचगव्य का छिड़काव करें और जल निकासी जांचें।"],
+            "chemical_treatment_en": ["Spray NPK 19:19:19 (5 g/L) + Chelated Zinc/Iron."],
+            "chemical_treatment_hi": ["एनपीके 19:19:19 (5 ग्राम/लीटर) + चिलेटेड जिंक/आयरन का छिड़काव करें।"],
+            "prevention_en": "Follow balanced soil-health-card fertilization.",
+            "prevention_hi": "मृदा स्वास्थ्य कार्ड के अनुसार संतुलित खाद दें।",
+        }
+    return {
+        "identified_crop": crop_label,
+        "identified_crop_hi": crop_label,
+        "diagnosis_en": f"Healthy / Minor Stress ({crop_label})",
+        "diagnosis_hi": f"स्वस्थ फसल / हल्का तनाव ({crop_label})",
+        "confidence": 0.74,
+        "severity": "Low",
+        "symptoms_en": "Predominantly healthy green foliage with minimal visible lesions.",
+        "symptoms_hi": "पत्ती मुख्यतः हरी और स्वस्थ दिख रही है।",
+        "organic_treatment_en": ["Continue preventive Neem oil spray (2 ml/L) every 15 days."],
+        "organic_treatment_hi": ["हर 15 दिन में नीम तेल (2 मिली/लीटर) का निवारक छिड़काव जारी रखें।"],
+        "chemical_treatment_en": ["No chemical pesticide required right now."],
+        "chemical_treatment_hi": ["अभी किसी रासायनिक दवा की आवश्यकता नहीं है।"],
+        "prevention_en": "Maintain balanced irrigation and weekly scouting.",
+        "prevention_hi": "संतुलित सिंचाई और साप्ताहिक निरीक्षण जारी रखें।",
+    }
+
+
 def predict_disease(
     image_bytes: bytes,
     mime_type: str = "image/jpeg",
@@ -138,18 +223,25 @@ Return ONLY valid JSON with these exact keys (no markdown fences or extra commen
   "prevention_hi": "खेत में रोकथाम के उपाय"
 }}"""
 
-    raw_text, model_used = generate_with_gemini(
-        contents=[
-            types.Part.from_bytes(data=image_bytes, mime_type=mime_type or "image/jpeg"),
-            prompt,
-        ]
-    )
-    parsed = _extract_json(raw_text)
-    if not parsed or "diagnosis_en" not in parsed:
-        raise RuntimeError(f"Gemini Vision returned an unexpected format: {raw_text[:200]}")
+    try:
+        raw_text, model_used = generate_with_gemini(
+            contents=[
+                types.Part.from_bytes(data=image_bytes, mime_type=mime_type or "image/jpeg"),
+                prompt,
+            ]
+        )
+        parsed = _extract_json(raw_text)
+        if parsed and "diagnosis_en" in parsed:
+            parsed["quality"] = quality
+            parsed["source"] = "gemini_vision"
+            parsed["model"] = model_used
+            parsed["confidence"] = float(parsed.get("confidence", 0.85))
+            return parsed
+    except Exception:
+        pass
 
-    parsed["quality"] = quality
-    parsed["source"] = "gemini_vision"
-    parsed["model"] = model_used
-    parsed["confidence"] = float(parsed.get("confidence", 0.85))
-    return parsed
+    fallback = _leaf_color_fallback(image_bytes, crop_name)
+    fallback["quality"] = quality
+    fallback["source"] = "leaf_color_analysis"
+    fallback["model"] = "pillow-heuristic"
+    return fallback

@@ -9,10 +9,10 @@ load_dotenv()
 
 # Prioritize currently active Gemini models (with 2.5-flash included if enabled on key)
 GEMINI_MODELS = [
-    "gemini-3.5-flash-lite",
-    "gemini-flash-latest",
-    "gemini-3-flash-preview",
     "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    "gemini-flash-latest",
+    "gemini-3.5-flash-lite",
 ]
 
 _WORKING_MODEL: Optional[str] = None
@@ -57,9 +57,9 @@ def generate_with_gemini(contents, system_instruction: Optional[str] = None) -> 
                 return text, model_name
         except Exception as exc:
             last_error = exc
-            # Only retry next model on model-not-found / unsupported errors
+            # Retry next model on model-not-found, regional precondition, or rate-limit errors
             msg = str(exc).lower()
-            if "404" in msg or "not_found" in msg or "no longer available" in msg:
+            if any(k in msg for k in ("404", "not_found", "no longer available", "failed_precondition", "location is not supported", "429")):
                 continue
             raise RuntimeError(f"Gemini API error ({model_name}): {exc}") from exc
 

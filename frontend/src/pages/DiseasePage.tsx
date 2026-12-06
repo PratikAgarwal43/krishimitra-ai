@@ -195,7 +195,7 @@ export function DiseasePage() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-[#15422B] text-white">
                         <Sparkles className="w-3 h-3 text-[#9AD9AE]" />
-                        GEMINI VISION AI
+                        {result.source === "gemini_vision" ? "GEMINI VISION AI" : "LEAF COLOR ANALYSIS"}
                       </span>
                       {(result.identified_crop || result.identified_crop_hi) && (
                         <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EAF5EC] text-[#165C33]">
